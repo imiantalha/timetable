@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Models\Course;
 use App\Models\Timetable;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 final class StoreTimetableEntryRequest extends FormRequest
 {
@@ -34,6 +36,26 @@ final class StoreTimetableEntryRequest extends FormRequest
             'room_id' => ['required', 'integer', 'exists:rooms,id'],
             'time_slot_id' => ['required', 'integer', 'exists:time_slots,id'],
             'session_number' => ['required', 'integer', 'min:1'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $course = Course::query()->find($this->integer('course_id'));
+
+                if ($course && $this->integer('session_number') > (int) $course->sessions_per_week) {
+                    $validator->errors()->add(
+                        'session_number',
+                        'The session number cannot exceed the course weekly session count.',
+                    );
+                }
+            },
         ];
     }
 }
