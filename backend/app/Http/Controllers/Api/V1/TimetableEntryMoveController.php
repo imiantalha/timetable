@@ -26,10 +26,10 @@ final class TimetableEntryMoveController extends Controller
 
     public function __invoke(MoveTimetableEntryRequest $request, TimetableEntry $timetableEntry): JsonResponse
     {
-        $slot = TimeSlot::findOrFail($request->integer('time_slot_id'));
+        $timeSlotId = $request->integer('time_slot_id');
         $timetableEntry->loadMissing('course');
 
-        return DB::transaction(function () use ($timetableEntry, $slot): JsonResponse {
+        return DB::transaction(function () use ($timetableEntry, $timeSlotId): JsonResponse {
             $timetable = Timetable::query()
                 ->whereKey($timetableEntry->timetable_id)
                 ->lockForUpdate()
@@ -38,6 +38,8 @@ final class TimetableEntryMoveController extends Controller
             if ($timetable->status !== 'draft') {
                 throw new ConflictHttpException('Published timetable entries cannot be moved.');
             }
+
+            $slot = TimeSlot::query()->whereKey($timeSlotId)->lockForUpdate()->firstOrFail();
 
             if ((int) $slot->institution_id !== (int) $timetable->institution_id || $slot->is_break) {
                 throw ValidationException::withMessages([
