@@ -29,21 +29,38 @@ export type GenerationAssignment = {
   room_id: number;
 };
 
-type ResourcePayload = {
-  data?: Record<string, unknown>[] | { data?: Record<string, unknown>[] };
+type PaginatedResponse<T> = T[] | {
+  data?: T[] | { data?: T[]; last_page?: number };
 };
 
-async function getOptions(resource: string, params: Record<string, number | undefined> = {}) {
-  const response = await api.get<ResourcePayload | Record<string, unknown>[]>(`/${resource}`, {
-    params: { per_page: 100, ...params },
+async function getAllPages<T>(resource: string, params: Record<string, number | undefined> = {}): Promise<T[]> {
+  const firstPage = await api.get<PaginatedResponse<T>>(`/${resource}`, {
+    params: { per_page: 100, ...params, page: 1 },
   });
-  const payload = response.data;
-  const wrapped = payload as ResourcePayload;
-  const items: Record<string, unknown>[] = Array.isArray(payload)
-    ? payload
-    : Array.isArray(wrapped.data)
-      ? wrapped.data
-      : wrapped.data?.data ?? [];
+  const firstPayload = Array.isArray(firstPage.data) ? firstPage.data : firstPage.data.data;
+
+  if (Array.isArray(firstPayload)) return firstPayload;
+
+  const items = [...(firstPayload?.data ?? [])];
+  const lastPage = firstPayload?.last_page ?? 1;
+
+  for (let page = 2; page <= lastPage; page += 1) {
+    const response = await api.get<PaginatedResponse<T>>(`/${resource}`, {
+      params: { per_page: 100, ...params, page },
+    });
+    const payload = Array.isArray(response.data) ? response.data : response.data.data;
+    if (Array.isArray(payload)) {
+      items.push(...payload);
+    } else {
+      items.push(...(payload?.data ?? []));
+    }
+  }
+
+  return items;
+}
+
+async function getOptions(resource: string, params: Record<string, number | undefined> = {}) {
+  const items = await getAllPages<Record<string, unknown>>(resource, params);
 
   return items
     .filter((item) => typeof item.id === 'number' && item.is_active !== false && !(resource === 'time-slots' && item.is_break === true))
@@ -74,30 +91,16 @@ export type TimetableOption = { id: number; name: string; status: 'draft' | 'pub
 export type ScheduleSlot = { id: number; day_of_week: number; starts_at: string; ends_at: string; is_break: boolean };
 
 export async function getTimetables(): Promise<TimetableOption[]> {
-  const { data } = await api.get<{ data?: TimetableOption[] | { data?: TimetableOption[] } }>('/timetables', {
-    params: { per_page: 100 },
-  });
-  const payload = data.data;
-  if (Array.isArray(payload)) return payload;
-  return payload?.data ?? [];
+  return getAllPages<TimetableOption>('timetables');
 }
 
 export async function getScheduleSlots(institutionId: number): Promise<ScheduleSlot[]> {
-  const { data } = await api.get<{ data?: ScheduleSlot[] | { data?: ScheduleSlot[] } }>('/time-slots', {
-    params: { institution_id: institutionId, per_page: 100 },
-  });
-  const payload = data.data;
-  const items = Array.isArray(payload) ? payload : payload?.data ?? [];
+  const items = await getAllPages<ScheduleSlot>('time-slots', { institution_id: institutionId });
   return items.filter((slot) => !slot.is_break);
 }
 
 export async function getTimetableEntries(timetableId: number): Promise<TimetableEntry[]> {
-  const { data } = await api.get<{ data?: TimetableEntry[] | { data?: TimetableEntry[] } }>('/timetable-entries', {
-    params: { timetable_id: timetableId, per_page: 100 },
-  });
-  const payload = data.data;
-  if (Array.isArray(payload)) return payload;
-  return payload?.data ?? [];
+  return getAllPages<TimetableEntry>('timetable-entries', { timetable_id: timetableId });
 }
 
 export async function checkEntryConflicts(entryId: number) {
