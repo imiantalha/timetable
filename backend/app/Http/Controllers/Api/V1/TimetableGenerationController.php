@@ -48,12 +48,14 @@ final class TimetableGenerationController extends Controller
             // another institution's course or section to their own timetable.
             $courses = Course::query()
                 ->whereIn('id', $courseIds)
+                ->where('is_active', true)
                 ->whereHas('department', fn ($query) => $query->where('institution_id', $lockedTimetable->institution_id))
                 ->get(['id', 'department_id'])
                 ->keyBy('id');
 
             $sections = Section::query()
                 ->whereIn('id', $sectionIds)
+                ->where('is_active', true)
                 ->whereHas('department', fn ($query) => $query->where('institution_id', $lockedTimetable->institution_id))
                 ->get(['id', 'department_id'])
                 ->keyBy('id');
@@ -61,11 +63,13 @@ final class TimetableGenerationController extends Controller
             $validTeachers = Teacher::query()
                 ->where('institution_id', $lockedTimetable->institution_id)
                 ->whereIn('id', $teacherIds)
+                ->where('is_active', true)
                 ->count();
 
             $validRooms = Room::query()
                 ->where('institution_id', $lockedTimetable->institution_id)
                 ->whereIn('id', $roomIds)
+                ->where('is_active', true)
                 ->count();
 
             if ($courses->count() !== $courseIds->count()
@@ -73,7 +77,7 @@ final class TimetableGenerationController extends Controller
                 || $validTeachers !== $teacherIds->count()
                 || $validRooms !== $roomIds->count()) {
                 throw ValidationException::withMessages([
-                    'assignments' => ['Every selected resource must belong to the timetable institution.'],
+                    'assignments' => ['Every selected resource must be active and belong to the timetable institution.'],
                 ]);
             }
 
