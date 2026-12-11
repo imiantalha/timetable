@@ -49,6 +49,13 @@ class CourseController extends Controller
     public function destroy(Course $course): JsonResponse
     {
         abort_unless(request()->user()?->role === 'admin', 403);
+
+        abort_if(
+            $course->timetableEntries()->exists(),
+            409,
+            'Courses assigned to timetable entries cannot be deleted. Deactivate the course instead.',
+        );
+
         $course->delete();
         return response()->json(null, 204);
     }
