@@ -73,7 +73,15 @@ final class TimetableEntryController extends Controller
                 && (int) $course->department->institution_id === (int) $timetable->institution_id
                 && (int) $section->department->institution_id === (int) $timetable->institution_id;
 
-            if (! $sameInstitution || (int) $course->department_id !== (int) $section->department_id || $slot->is_break) {
+            $resourcesAreActive = $course->is_active
+                && $section->is_active
+                && $teacher->is_active
+                && $room->is_active;
+
+            if (! $sameInstitution
+                || ! $resourcesAreActive
+                || (int) $course->department_id !== (int) $section->department_id
+                || $slot->is_break) {
                 throw ValidationException::withMessages([
                     'schedule' => ['The selected course, section, teacher, room and time slot must be compatible with this timetable.'],
                 ]);
