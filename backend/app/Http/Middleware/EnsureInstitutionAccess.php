@@ -22,6 +22,7 @@ final class EnsureInstitutionAccess
     {
         $user = $request->user();
         abort_unless($user, 401);
+        abort_unless($user->is_active, 403, 'Your account is inactive.');
 
         if ($user->institution_id === null) {
             abort_unless($user->role === 'admin', 403);
