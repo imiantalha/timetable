@@ -48,6 +48,13 @@ class SectionController extends Controller
     public function destroy(Section $section): JsonResponse
     {
         abort_unless(request()->user()?->role === 'admin', 403);
+
+        abort_if(
+            $section->students()->exists() || $section->timetableEntries()->exists(),
+            409,
+            'Sections with enrolled students or timetable entries cannot be deleted. Deactivate the section instead.',
+        );
+
         $section->delete();
         return response()->json(null, 204);
     }
