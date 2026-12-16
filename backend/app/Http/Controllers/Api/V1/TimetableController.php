@@ -65,6 +65,12 @@ final class TimetableController extends Controller
         $published = DB::transaction(function () use ($timetable): Timetable {
             $locked = Timetable::query()->whereKey($timetable->id)->lockForUpdate()->firstOrFail();
 
+            $institutionId = request()->user()?->institution_id;
+            abort_if(
+                $institutionId !== null && (int) $locked->institution_id !== (int) $institutionId,
+                404,
+            );
+
             if ($locked->status !== 'draft') {
                 throw new ConflictHttpException('Only draft timetables can be published.');
             }
