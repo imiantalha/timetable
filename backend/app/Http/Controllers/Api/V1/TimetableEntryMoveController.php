@@ -55,7 +55,16 @@ final class TimetableEntryMoveController extends Controller
                 ]);
             }
 
-            $timetableEntry->loadMissing(['teacher', 'room']);
+            $timetableEntry->loadMissing(['course', 'teacher', 'room', 'section']);
+
+            if (! $timetableEntry->course?->is_active
+                || ! $timetableEntry->teacher?->is_active
+                || ! $timetableEntry->room?->is_active
+                || ! $timetableEntry->section?->is_active) {
+                throw ValidationException::withMessages([
+                    'schedule' => ['Entries with inactive courses, sections, teachers or rooms cannot be moved.'],
+                ]);
+            }
 
             if (! $this->availability->teacherAvailable($timetableEntry->teacher_id, $slot)
                 || ! $this->availability->roomAvailable($timetableEntry->room_id, $slot)) {
