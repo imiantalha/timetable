@@ -95,6 +95,7 @@ final class TimetableGenerationController extends Controller
                 ->where('is_break', false)
                 ->orderBy('day_of_week')
                 ->orderBy('starts_at')
+                ->lockForUpdate()
                 ->get();
 
             if ($slots->count() !== count(array_unique($payload['time_slot_ids']))) {
