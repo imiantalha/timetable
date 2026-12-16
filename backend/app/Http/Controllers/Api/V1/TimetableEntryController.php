@@ -144,8 +144,21 @@ final class TimetableEntryController extends Controller
     public function destroy(TimetableEntry $timetableEntry): JsonResponse
     {
         abort_unless(request()->user()?->role === 'admin', 403);
-        abort_unless($timetableEntry->timetable?->status === 'draft', 409, 'Published timetable entries cannot be deleted.');
-        $timetableEntry->delete();
+
+        DB::transaction(function () use ($timetableEntry): void {
+            $timetable = Timetable::query()
+                ->whereKey($timetableEntry->timetable_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $timetable->status === 'draft',
+                409,
+                'Published timetable entries cannot be deleted.',
+            );
+
+            $timetableEntry->delete();
+        });
 
         return response()->json(null, 204);
     }
