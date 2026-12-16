@@ -130,6 +130,14 @@ final class TimetableEntryController extends Controller
 
     public function show(TimetableEntry $timetableEntry): JsonResponse
     {
+        $institutionId = request()->user()?->institution_id;
+
+        abort_if(
+            $institutionId !== null
+                && (int) $timetableEntry->timetable?->institution_id !== (int) $institutionId,
+            404,
+        );
+
         return response()->json(['data' => $timetableEntry->load(['course','teacher','section','room','timeSlot'])]);
     }
 
