@@ -37,4 +37,4 @@ Time slots store a day_of_week (0–6), starts_at, ends_at and is_break flag. Ov
 
 ## Availability
 
-Teacher and room availability rows define a day and an available time interval. If a resource has no availability rows, it is treated as unrestricted. Once availability rows exist, a selected slot must fit entirely inside an available interval.
+Teacher and room availability rows define a day and an available time interval. If a resource has no availability rows, it is treated as unrestricted. Once availability rows exist, a selected slot must fit entirely inside an available interval; an overlapping unavailable interval takes precedence.
