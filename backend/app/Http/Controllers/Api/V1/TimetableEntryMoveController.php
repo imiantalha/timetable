@@ -27,8 +27,6 @@ final class TimetableEntryMoveController extends Controller
     public function __invoke(MoveTimetableEntryRequest $request, TimetableEntry $timetableEntry): JsonResponse
     {
         $timeSlotId = $request->integer('time_slot_id');
-        $timetableEntry->loadMissing('course');
-
         return DB::transaction(function () use ($timetableEntry, $timeSlotId): JsonResponse {
             $timetable = Timetable::query()
                 ->whereKey($timetableEntry->timetable_id)
@@ -47,20 +45,28 @@ final class TimetableEntryMoveController extends Controller
                 ]);
             }
 
+            $course = \App\Models\Course::query()->whereKey($timetableEntry->course_id)->lockForUpdate()->firstOrFail();
+            $section = \App\Models\Section::query()->whereKey($timetableEntry->section_id)->lockForUpdate()->firstOrFail();
+            $teacher = \App\Models\Teacher::query()->whereKey($timetableEntry->teacher_id)->lockForUpdate()->firstOrFail();
+            $room = \App\Models\Room::query()->whereKey($timetableEntry->room_id)->lockForUpdate()->firstOrFail();
+
+            $timetableEntry->setRelation('course', $course);
+            $timetableEntry->setRelation('section', $section);
+            $timetableEntry->setRelation('teacher', $teacher);
+            $timetableEntry->setRelation('room', $room);
+
             $slotDuration = Carbon::parse($slot->starts_at)->diffInMinutes(Carbon::parse($slot->ends_at));
 
-            if ($slotDuration < (int) $timetableEntry->course->duration_minutes) {
+            if ($slotDuration < (int) $course->duration_minutes) {
                 throw ValidationException::withMessages([
                     'time_slot_id' => ['The selected time slot is shorter than the course duration.'],
                 ]);
             }
 
-            $timetableEntry->loadMissing(['course', 'teacher', 'room', 'section']);
-
-            if (! $timetableEntry->course?->is_active
-                || ! $timetableEntry->teacher?->is_active
-                || ! $timetableEntry->room?->is_active
-                || ! $timetableEntry->section?->is_active) {
+            if (! $course->is_active
+                || ! $teacher->is_active
+                || ! $room->is_active
+                || ! $section->is_active) {
                 throw ValidationException::withMessages([
                     'schedule' => ['Entries with inactive courses, sections, teachers or rooms cannot be moved.'],
                 ]);

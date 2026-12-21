@@ -61,11 +61,11 @@ final class TimetableEntryController extends Controller
                 throw new ConflictHttpException('Entries can only be changed while the timetable is a draft.');
             }
 
-            $course = Course::with('department')->findOrFail($data['course_id']);
-            $section = Section::with('department')->findOrFail($data['section_id']);
-            $teacher = Teacher::findOrFail($data['teacher_id']);
-            $room = Room::findOrFail($data['room_id']);
-            $slot = TimeSlot::findOrFail($data['time_slot_id']);
+            $course = Course::query()->with('department')->whereKey($data['course_id'])->lockForUpdate()->firstOrFail();
+            $section = Section::query()->with('department')->whereKey($data['section_id'])->lockForUpdate()->firstOrFail();
+            $teacher = Teacher::query()->whereKey($data['teacher_id'])->lockForUpdate()->firstOrFail();
+            $room = Room::query()->whereKey($data['room_id'])->lockForUpdate()->firstOrFail();
+            $slot = TimeSlot::query()->whereKey($data['time_slot_id'])->lockForUpdate()->firstOrFail();
 
             $sameInstitution = (int) $teacher->institution_id === (int) $timetable->institution_id
                 && (int) $room->institution_id === (int) $timetable->institution_id

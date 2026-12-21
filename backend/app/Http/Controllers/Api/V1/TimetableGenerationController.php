@@ -50,6 +50,7 @@ final class TimetableGenerationController extends Controller
                 ->whereIn('id', $courseIds)
                 ->where('is_active', true)
                 ->whereHas('department', fn ($query) => $query->where('institution_id', $lockedTimetable->institution_id))
+                ->lockForUpdate()
                 ->get(['id', 'department_id'])
                 ->keyBy('id');
 
@@ -57,6 +58,7 @@ final class TimetableGenerationController extends Controller
                 ->whereIn('id', $sectionIds)
                 ->where('is_active', true)
                 ->whereHas('department', fn ($query) => $query->where('institution_id', $lockedTimetable->institution_id))
+                ->lockForUpdate()
                 ->get(['id', 'department_id'])
                 ->keyBy('id');
 
@@ -64,12 +66,16 @@ final class TimetableGenerationController extends Controller
                 ->where('institution_id', $lockedTimetable->institution_id)
                 ->whereIn('id', $teacherIds)
                 ->where('is_active', true)
+                ->lockForUpdate()
+                ->get(['id'])
                 ->count();
 
             $validRooms = Room::query()
                 ->where('institution_id', $lockedTimetable->institution_id)
                 ->whereIn('id', $roomIds)
                 ->where('is_active', true)
+                ->lockForUpdate()
+                ->get(['id'])
                 ->count();
 
             if ($courses->count() !== $courseIds->count()
