@@ -19,9 +19,10 @@ class SectionController extends Controller
             ->with('department:id,name,code')
             ->when($request->filled('department_id'), fn ($query) => $query->where('department_id', $request->integer('department_id')))
             ->when($request->string('search')->isNotEmpty(), function ($query) use ($request): void {
-                $search = $request->string('search')->toString();
-                $query->where(fn ($builder) => $builder->where('name', 'ilike', "%{$search}%")
-                    ->orWhere('code', 'ilike', "%{$search}%"));
+                $search = mb_strtolower($request->string('search')->toString());
+                $pattern = "%{$search}%";
+                $query->where(fn ($builder) => $builder->whereRaw('LOWER(name) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(code) LIKE ?', [$pattern]));
             })
             ->orderBy('name')
             ->paginate(min(max($request->integer('per_page', 15), 1), 100));
