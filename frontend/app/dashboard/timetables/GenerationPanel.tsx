@@ -10,6 +10,32 @@ type GenerationResult = {
   unplaced: Array<{ course_id: number; message: string }>;
 };
 
+function getGenerationError(exception: unknown): string {
+  if (typeof exception !== 'object' || exception === null || !('response' in exception)) {
+    return 'Generation failed. Check the selected resources and try again.';
+  }
+
+  const response = exception.response;
+  if (typeof response !== 'object' || response === null || !('data' in response)) {
+    return 'Generation failed. Check the selected resources and try again.';
+  }
+
+  const data = response.data;
+  if (typeof data !== 'object' || data === null) {
+    return 'Generation failed. Check the selected resources and try again.';
+  }
+
+  if ('errors' in data && typeof data.errors === 'object' && data.errors !== null) {
+    const firstError = Object.values(data.errors).flatMap((messages) =>
+      Array.isArray(messages) ? messages : [],
+    ).find((message): message is string => typeof message === 'string');
+    if (firstError) return firstError;
+  }
+
+  if ('message' in data && typeof data.message === 'string') return data.message;
+  return 'Generation failed. Check the selected resources and try again.';
+}
+
 export default function GenerationPanel({ timetableId = 1, onGenerated }: { timetableId?: number; onGenerated?: () => void | Promise<void> }) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<GenerationResult | null>(null);
@@ -27,22 +53,14 @@ export default function GenerationPanel({ timetableId = 1, onGenerated }: { time
         config.timeSlotIds,
       );
       setResult(response as GenerationResult);
-      await onGenerated?.();
+
+      try {
+        await onGenerated?.();
+      } catch {
+        setError('Timetable generated successfully, but the schedule could not refresh. Reload the page to see the new entries.');
+      }
     } catch (exception: unknown) {
-      const message =
-        typeof exception === 'object' &&
-        exception !== null &&
-        'response' in exception &&
-        typeof exception.response === 'object' &&
-        exception.response !== null &&
-        'data' in exception.response &&
-        typeof exception.response.data === 'object' &&
-        exception.response.data !== null &&
-        'message' in exception.response.data &&
-        typeof exception.response.data.message === 'string'
-          ? exception.response.data.message
-          : 'Generation failed. Check the selected resources and try again.';
-      setError(message);
+      setError(getGenerationError(exception));
     } finally {
       setLoading(false);
     }

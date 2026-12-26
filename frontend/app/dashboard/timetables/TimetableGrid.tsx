@@ -30,7 +30,7 @@ export default function TimetableGrid({
   return (
     <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl">
       <div className="min-w-[1050px]">
-        <div className="grid grid-cols-[150px_repeat(5,minmax(170px,1fr))] border-b border-slate-800">
+        <div className="grid border-b border-slate-800" style={{ gridTemplateColumns: `150px repeat(${days.length}, minmax(170px, 1fr))` }}>
           <div className="p-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Time</div>
           {days.map((day) => (
             <div key={day} className="border-l border-slate-800 p-4 text-sm font-semibold">{day}</div>
@@ -41,7 +41,7 @@ export default function TimetableGrid({
           const [startsAt, endsAt] = range.split('|');
 
           return (
-            <div key={range} className="grid grid-cols-[150px_repeat(5,minmax(170px,1fr))] border-b border-slate-800 last:border-b-0">
+            <div key={range} className="grid border-b border-slate-800 last:border-b-0" style={{ gridTemplateColumns: `150px repeat(${days.length}, minmax(170px, 1fr))` }}>
               <div className="p-4 text-xs text-slate-500">{startsAt} – {endsAt}</div>
               {days.map((dayName, day) => {
                 const slot = slotsByCell.get(`${day}-${startsAt}-${endsAt}`);

@@ -14,7 +14,7 @@ import {
   type TimetableOption,
 } from '../../../lib/timetable-api';
 
-const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export default function TimetablesPage() {
   const [timetables, setTimetables] = useState<TimetableOption[]>([]);
