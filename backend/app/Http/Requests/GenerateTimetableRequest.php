@@ -22,7 +22,7 @@ final class GenerateTimetableRequest extends FormRequest
             'assignments.*.room_id' => ['required','integer','exists:rooms,id'],
             'assignments.*.session_number' => ['sometimes','integer','min:1'],
             'time_slot_ids' => ['required','array','min:1'],
-            'time_slot_ids.*' => ['integer','exists:time_slots,id'],
+            'time_slot_ids.*' => ['required','integer','distinct','exists:time_slots,id'],
         ];
     }
 

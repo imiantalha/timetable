@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Scheduling\AvailabilityConstraint;
+use App\Domain\Scheduling\ConflictDetector;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Semester;
@@ -13,10 +15,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Carbon;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 final class TimetableController extends Controller
 {
+    public function __construct(
+        private readonly ConflictDetector $conflictDetector,
+        private readonly AvailabilityConstraint $availability,
+    ) {}
+
     public function index(Request $request): JsonResponse
     {
         $items = Timetable::query()->when($request->user()?->institution_id, fn ($query, $id) => $query->where('institution_id', $id))->with('semester.academicYear')->orderByDesc('created_at')->paginate(min(max($request->integer('per_page', 15), 1), 100));
@@ -48,6 +56,12 @@ final class TimetableController extends Controller
             ]);
         }
 
+        if (! $semester->is_active || ! $semester->academicYear->is_active) {
+            throw ValidationException::withMessages([
+                'semester_id' => ['A timetable can only be created for an active semester and academic year.'],
+            ]);
+        }
+
         $item = Timetable::create($data);
 
         return response()->json(['data' => $item->load('semester.academicYear')], 201);
@@ -62,10 +76,10 @@ final class TimetableController extends Controller
     {
         abort_unless($request->user()?->role === 'admin', 403);
 
-        $published = DB::transaction(function () use ($timetable): Timetable {
+        $published = DB::transaction(function () use ($timetable, $request): Timetable {
             $locked = Timetable::query()->whereKey($timetable->id)->lockForUpdate()->firstOrFail();
 
-            $institutionId = request()->user()?->institution_id;
+            $institutionId = $request->user()?->institution_id;
             abort_if(
                 $institutionId !== null && (int) $locked->institution_id !== (int) $institutionId,
                 404,
@@ -75,9 +89,54 @@ final class TimetableController extends Controller
                 throw new ConflictHttpException('Only draft timetables can be published.');
             }
 
-            if (! $locked->entries()->exists()) {
+            $entries = $locked->entries()
+                ->with(['course', 'teacher', 'section', 'room', 'timeSlot'])
+                ->get();
+
+            if ($entries->isEmpty()) {
                 throw ValidationException::withMessages([
                     'timetable' => ['Add at least one valid timetable entry before publishing.'],
+                ]);
+            }
+
+            $issues = collect();
+
+            foreach ($entries as $entry) {
+                $slot = $entry->timeSlot;
+                $course = $entry->course;
+                $teacher = $entry->teacher;
+                $section = $entry->section;
+                $room = $entry->room;
+
+                if (! $course?->is_active || ! $section?->is_active || ! $teacher?->is_active || ! $room?->is_active) {
+                    $issues->push("Entry {$entry->id} uses an inactive scheduling resource.");
+                }
+
+                if (! $slot || $slot->is_break) {
+                    $issues->push("Entry {$entry->id} uses a missing or break time slot.");
+                    continue;
+                }
+
+                if ($course && Carbon::parse($slot->starts_at)->diffInMinutes(Carbon::parse($slot->ends_at)) < (int) $course->duration_minutes) {
+                    $issues->push("Entry {$entry->id} is assigned to a slot shorter than its course duration.");
+                }
+
+                if ($teacher && ! $this->availability->teacherAvailable((int) $teacher->id, $slot)) {
+                    $issues->push("Entry {$entry->id} uses a teacher who is unavailable in that slot.");
+                }
+
+                if ($room && ! $this->availability->roomAvailable((int) $room->id, $slot)) {
+                    $issues->push("Entry {$entry->id} uses a room that is unavailable in that slot.");
+                }
+
+                foreach ($this->conflictDetector->detect($entry) as $conflict) {
+                    $issues->push($conflict['message']);
+                }
+            }
+
+            if ($issues->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'timetable' => $issues->unique()->values()->all(),
                 ]);
             }
 
