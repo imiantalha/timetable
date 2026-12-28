@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Controllers\\Api\\V1;
+namespace App\Http\Controllers\Api\V1;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Http\\Requests\\StoreTimeSlotRequest;
-use App\\Models\\Institution;
-use App\\Models\\TimeSlot;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreTimeSlotRequest;
+use App\Models\Institution;
+use App\Models\TimeSlot;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class TimeSlotController extends Controller
 {
@@ -74,7 +74,7 @@ class TimeSlotController extends Controller
             ->where('ends_at', '>', $data['starts_at']);
 
         if ($exceptId !== null) {
-            $query->whereKeyNot($exceptId);
+            $query->where('id', '!=', $exceptId);
         }
 
         abort_if(
