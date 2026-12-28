@@ -19,7 +19,8 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $credentials['email'])->first();
+        $email = mb_strtolower(trim($credentials['email']));
+        $user = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
 
         if (! $user || ! $user->is_active || ! Hash::check($credentials['password'], $user->password)) {
             return response()->json(['message' => 'The provided credentials are invalid.'], 422);

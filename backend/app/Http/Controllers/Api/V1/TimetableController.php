@@ -85,6 +85,14 @@ final class TimetableController extends Controller
                 404,
             );
 
+            $locked->loadMissing('semester.academicYear');
+
+            if (! $locked->semester?->is_active || ! $locked->semester?->academicYear?->is_active) {
+                throw ValidationException::withMessages([
+                    'timetable' => ['Publishing requires an active semester and academic year.'],
+                ]);
+            }
+
             if ($locked->status !== 'draft') {
                 throw new ConflictHttpException('Only draft timetables can be published.');
             }

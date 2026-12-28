@@ -12,6 +12,7 @@ use App\Models\Teacher;
 use App\Models\TimeSlot;
 use App\Models\Timetable;
 use App\Models\TimetableEntry;
+use App\Models\Institution;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,6 +29,9 @@ final class EnsureInstitutionAccess
             abort_unless($user->role === 'admin', 403);
             return $next($request);
         }
+
+        $institution = Institution::query()->find($user->institution_id);
+        abort_unless($institution?->is_active, 403, 'Your institution is inactive.');
 
         $institutionId = (int) $user->institution_id;
 

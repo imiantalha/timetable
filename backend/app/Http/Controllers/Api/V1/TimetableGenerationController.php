@@ -30,6 +30,14 @@ final class TimetableGenerationController extends Controller
         $result = DB::transaction(function () use ($timetable, $payload, $assignments): array {
             $lockedTimetable = Timetable::query()->whereKey($timetable->id)->lockForUpdate()->firstOrFail();
 
+            $lockedTimetable->loadMissing('semester.academicYear');
+
+            if (! $lockedTimetable->semester?->is_active || ! $lockedTimetable->semester?->academicYear?->is_active) {
+                throw ValidationException::withMessages([
+                    'timetable' => ['Generation requires an active semester and academic year.'],
+                ]);
+            }
+
             if ($lockedTimetable->status !== 'draft') {
                 throw new ConflictHttpException('Only draft timetables can be generated.');
             }
