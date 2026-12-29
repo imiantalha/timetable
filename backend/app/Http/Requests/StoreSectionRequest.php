@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests;
+namespace App\\Http\\Requests;
 
-use App\Models\Department;
-use App\Models\Section;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Validator;
+use App\\Models\\Department;
+use App\\Models\\Section;
+use Illuminate\\Foundation\\Http\\FormRequest;
+use Illuminate\\Validation\\Validator;
 
 class StoreSectionRequest extends FormRequest
 {
@@ -34,7 +34,19 @@ class StoreSectionRequest extends FormRequest
             }
 
             $section = $this->route('section');
-            if ($section instanceof Section && $this->integer('capacity') < $section->students()->count()) {
+            if (! $section instanceof Section) {
+                return;
+            }
+
+            if ((int) $section->department_id !== $this->integer('department_id')
+                && $section->timetableEntries()->exists()) {
+                $validator->errors()->add(
+                    'department_id',
+                    'A section assigned to timetable entries cannot be moved to another department.',
+                );
+            }
+
+            if ($this->integer('capacity') < $section->students()->count()) {
                 $validator->errors()->add('capacity', 'Section capacity cannot be lower than its current enrolled student count.');
             }
         }];
