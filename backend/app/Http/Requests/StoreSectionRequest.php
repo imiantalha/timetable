@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Requests;
+namespace App\Http\Requests;
 
-use App\\Models\\Department;
-use App\\Models\\Section;
-use Illuminate\\Foundation\\Http\\FormRequest;
-use Illuminate\\Validation\\Validator;
+use App\Models\Department;
+use App\Models\Section;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreSectionRequest extends FormRequest
 {
