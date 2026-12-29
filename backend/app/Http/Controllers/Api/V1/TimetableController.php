@@ -98,7 +98,7 @@ final class TimetableController extends Controller
             }
 
             $entries = $locked->entries()
-                ->with(['course', 'teacher', 'section', 'room', 'timeSlot'])
+                ->with(['course.department', 'teacher', 'section.department', 'room', 'timeSlot'])
                 ->get();
 
             if ($entries->isEmpty()) {
@@ -116,7 +116,16 @@ final class TimetableController extends Controller
                 $section = $entry->section;
                 $room = $entry->room;
 
-                if (! $course?->is_active || ! $section?->is_active || ! $teacher?->is_active || ! $room?->is_active) {
+                $resourcesMatchInstitution = $course?->department
+                    && $section?->department
+                    && (int) $course->department->institution_id === (int) $locked->institution_id
+                    && (int) $section->department->institution_id === (int) $locked->institution_id
+                    && (int) $teacher?->institution_id === (int) $locked->institution_id
+                    && (int) $room?->institution_id === (int) $locked->institution_id
+                    && (int) $slot?->institution_id === (int) $locked->institution_id;
+
+                if (! $resourcesMatchInstitution || ! $course?->is_active || ! $section?->is_active || ! $teacher?->is_active || ! $room?->is_active
+                    || (int) $course?->department_id !== (int) $section?->department_id) {
                     $issues->push("Entry {$entry->id} uses an inactive scheduling resource.");
                 }
 

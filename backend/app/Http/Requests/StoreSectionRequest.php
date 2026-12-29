@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Models\Department;
+use App\Models\Section;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreSectionRequest extends FormRequest
 {
@@ -22,6 +24,20 @@ class StoreSectionRequest extends FormRequest
         return $department === null
             || $user->institution_id === null
             || (int) $department->institution_id === (int) $user->institution_id;
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $section = $this->route('section');
+            if ($section instanceof Section && $this->integer('capacity') < $section->students()->count()) {
+                $validator->errors()->add('capacity', 'Section capacity cannot be lower than its current enrolled student count.');
+            }
+        }];
     }
 
     public function rules(): array

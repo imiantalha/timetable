@@ -6,6 +6,8 @@ namespace App\Http\Requests;
 
 use App\Models\Department;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Validator;
 
 class StoreCourseRequest extends FormRequest
 {
@@ -22,6 +24,32 @@ class StoreCourseRequest extends FormRequest
         return $department === null
             || $user->institution_id === null
             || (int) $department->institution_id === (int) $user->institution_id;
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $course = $this->route('course');
+            if (! $course instanceof Course) {
+                return;
+            }
+
+            $entries = $course->timetableEntries()->with('timeSlot')->get();
+            if ($entries->contains(fn ($entry) => (int) $entry->session_number > $this->integer('sessions_per_week'))) {
+                $validator->errors()->add('sessions_per_week', 'Weekly sessions cannot be lower than a session number already used in a timetable.');
+            }
+
+            if ($entries->contains(function ($entry): bool {
+                $slot = $entry->timeSlot;
+                return $slot && Carbon::parse($slot->starts_at)->diffInMinutes(Carbon::parse($slot->ends_at)) < $this->integer('duration_minutes');
+            })) {
+                $validator->errors()->add('duration_minutes', 'Course duration cannot exceed the length of a time slot already assigned to this course.');
+            }
+        }];
     }
 
     public function rules(): array
