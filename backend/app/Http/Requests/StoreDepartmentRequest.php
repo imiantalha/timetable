@@ -6,6 +6,7 @@ namespace App\Http\Requests;
 
 use App\Models\Department;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreDepartmentRequest extends FormRequest
@@ -39,10 +40,20 @@ class StoreDepartmentRequest extends FormRequest
 
     public function rules(): array
     {
+        $department = $this->route('department');
+        $departmentId = $department instanceof Department ? $department->id : null;
+
         return [
             'institution_id' => ['required', 'integer', 'exists:institutions,id'],
             'name' => ['required', 'string', 'max:255'],
-            'code' => ['required', 'string', 'max:50'],
+            'code' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('departments', 'code')
+                    ->where(fn ($query) => $query->where('institution_id', $this->input('institution_id')))
+                    ->ignore($departmentId),
+            ],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }

@@ -6,6 +6,7 @@ namespace App\Http\Requests;
 
 use App\Models\Room;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreRoomRequest extends FormRequest
@@ -51,10 +52,20 @@ class StoreRoomRequest extends FormRequest
 
     public function rules(): array
     {
+        $room = $this->route('room');
+        $roomId = $room instanceof Room ? $room->id : null;
+
         return [
             'institution_id' => ['required', 'integer', 'exists:institutions,id'],
             'name' => ['required', 'string', 'max:255'],
-            'code' => ['required', 'string', 'max:50'],
+            'code' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('rooms', 'code')
+                    ->where(fn ($query) => $query->where('institution_id', $this->input('institution_id')))
+                    ->ignore($roomId),
+            ],
             'capacity' => ['required', 'integer', 'min:1', 'max:5000'],
             'type' => ['required', 'string', 'max:50'],
             'is_active' => ['sometimes', 'boolean'],
