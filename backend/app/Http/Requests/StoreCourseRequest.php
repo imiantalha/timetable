@@ -40,6 +40,14 @@ class StoreCourseRequest extends FormRequest
             }
 
             $entries = $course->timetableEntries()->with('timeSlot')->get();
+
+            if ((int) $course->department_id !== $this->integer('department_id') && $entries->isNotEmpty()) {
+                $validator->errors()->add(
+                    'department_id',
+                    'A course assigned to timetable entries cannot be moved to another department.',
+                );
+            }
+
             if ($entries->contains(fn ($entry) => (int) $entry->session_number > $this->integer('sessions_per_week'))) {
                 $validator->errors()->add('sessions_per_week', 'Weekly sessions cannot be lower than a session number already used in a timetable.');
             }

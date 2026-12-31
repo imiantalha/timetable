@@ -30,6 +30,14 @@ class StoreRoomRequest extends FormRequest
                 return;
             }
 
+            if ((int) $room->institution_id !== $this->integer('institution_id')
+                && $room->timetableEntries()->exists()) {
+                $validator->errors()->add(
+                    'institution_id',
+                    'A room assigned to timetable entries cannot be moved to another institution.',
+                );
+            }
+
             $hasOversizedSection = $room->timetableEntries()
                 ->with('section:id,capacity')
                 ->get()

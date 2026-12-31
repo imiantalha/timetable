@@ -34,19 +34,7 @@ class StoreSectionRequest extends FormRequest
             }
 
             $section = $this->route('section');
-            if (! $section instanceof Section) {
-                return;
-            }
-
-            if ((int) $section->department_id !== $this->integer('department_id')
-                && $section->timetableEntries()->exists()) {
-                $validator->errors()->add(
-                    'department_id',
-                    'A section assigned to timetable entries cannot be moved to another department.',
-                );
-            }
-
-            if ($this->integer('capacity') < $section->students()->count()) {
+            if ($section instanceof Section && $this->integer('capacity') < $section->students()->count()) {
                 $validator->errors()->add('capacity', 'Section capacity cannot be lower than its current enrolled student count.');
             }
         }];
