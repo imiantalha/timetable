@@ -34,6 +34,12 @@ class StoreCourseRequest extends FormRequest
                 return;
             }
 
+            $department = Department::query()->find($this->integer('department_id'));
+            if ($department && ! $department->is_active) {
+                $validator->errors()->add('department_id', 'Courses can only be assigned to an active department.');
+                return;
+            }
+
             $course = $this->route('course');
             if (! $course instanceof Course) {
                 return;

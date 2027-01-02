@@ -74,7 +74,9 @@ final class TimetableEntryController extends Controller
                 && (int) $section->department->institution_id === (int) $timetable->institution_id;
 
             $resourcesAreActive = $course->is_active
+                && $course->department->is_active
                 && $section->is_active
+                && $section->department->is_active
                 && $teacher->is_active
                 && $room->is_active;
 

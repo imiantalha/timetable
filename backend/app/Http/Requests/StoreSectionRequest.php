@@ -33,8 +33,14 @@ class StoreSectionRequest extends FormRequest
                 return;
             }
 
+            $department = Department::query()->find($this->integer('department_id'));
+            if ($department && ! $department->is_active) {
+                $validator->errors()->add('department_id', 'Sections can only be assigned to an active department.');
+                return;
+            }
+
             $section = $this->route('section');
-            if ($section instanceof Section && $this->integer('capacity') < $section->students()->count()) {
+            if ($section instanceof Section && $this->integer('capacity') < $section->students()->count())
                 $validator->errors()->add('capacity', 'Section capacity cannot be lower than its current enrolled student count.');
             }
         }];

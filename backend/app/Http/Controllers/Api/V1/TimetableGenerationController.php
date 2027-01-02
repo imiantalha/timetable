@@ -57,7 +57,9 @@ final class TimetableGenerationController extends Controller
             $courses = Course::query()
                 ->whereIn('id', $courseIds)
                 ->where('is_active', true)
-                ->whereHas('department', fn ($query) => $query->where('institution_id', $lockedTimetable->institution_id))
+                ->whereHas('department', fn ($query) => $query
+                    ->where('institution_id', $lockedTimetable->institution_id)
+                    ->where('is_active', true))
                 ->lockForUpdate()
                 ->get(['id', 'department_id'])
                 ->keyBy('id');

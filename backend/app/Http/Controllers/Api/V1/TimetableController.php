@@ -124,8 +124,11 @@ final class TimetableController extends Controller
                     && (int) $room?->institution_id === (int) $locked->institution_id
                     && (int) $slot?->institution_id === (int) $locked->institution_id;
 
-                if (! $resourcesMatchInstitution || ! $course?->is_active || ! $section?->is_active || ! $teacher?->is_active || ! $room?->is_active
-                    || (int) $course?->department_id !== (int) $section?->department_id) {
+                if (! $resourcesMatchInstitution || ! $course?->is_active || ! $section?->is_active
+                    || ! $course?->department?->is_active || ! $section?->department?->is_active
+                    || ! $teacher?->is_active || ! $room?->is_active
+                    || (int) $course?->department_id !== (int) $section?->department_id
+                    || (int) $entry->session_number > (int) ($course?->sessions_per_week ?? 0)) {
                     $issues->push("Entry {$entry->id} uses an inactive scheduling resource.");
                 }
 
